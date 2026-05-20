@@ -1,0 +1,129 @@
+# Native AI
+
+Native AI is a portable C++ AI provider repository for Android NDK and other
+native C++ projects. It carries its own repository metadata, CI workflow,
+submodules, docs, examples, tests, and CMake target.
+
+The public API lives in the neutral `native_ai` namespace and does not depend on
+any game, application, or repository-specific code.
+
+## Layout
+
+```text
+AI/
+  core/           Provider interfaces, request/response models, errors, retry policy
+  providers/      Provider adapters and the default provider catalog
+  http/           HTTP abstraction plus a libcurl implementation
+  routing/        Provider selection and fallback routing
+  tools/          Tool/function calling definitions and executor
+  embeddings/     Embedding request and response aliases
+  reranking/      Rerank request and response aliases
+  multimodal/     Image, audio, video, STT, and TTS request models
+  retrieval/      Search/retrieval request models
+  config/         Environment-style configuration loader
+  diagnostics/    Logger and metrics primitives
+  examples/       Copyable usage examples
+  tests/          Host-side unit tests for adapters and config parsing
+  third_party/    Git submodules for json and curl sources
+```
+
+## Clone
+
+```sh
+git clone <native-ai-repository-url>
+cd native-ai
+git submodule update --init --recursive
+```
+
+## Provider Model
+
+The core module exposes one `AIProvider` interface for chat, streaming parsing,
+and embeddings. Providers that expose OpenAI-compatible APIs use
+`OpenAICompatibleProvider`; Anthropic Messages and Gemini GenerateContent have
+dedicated adapters because their request and streaming formats differ.
+
+`AIProviderCatalog::RegisterDefaults()` registers the provider names requested
+by the module requirements, including frontier labs, routers, cloud gateways,
+Asian providers, local servers, and capability-specific providers. Providers
+with OpenAI-compatible or compatible gateway surfaces can be used immediately by
+setting a base URL, API key, and model. Providers with cloud-specific auth
+schemes should be configured through a gateway or extended with a small adapter
+that implements `AIProvider`.
+
+## Configuration
+
+The loader reads neutral environment-style names:
+
+```text
+AI_OPENAI_API_KEY
+AI_OPENAI_BASE_URL
+AI_OPENAI_MODEL
+AI_OPENAI_TIMEOUT_MS
+AI_OPENAI_RETRIES
+AI_OPENAI_ENABLED
+AI_OPENAI_HEADER_X_TRACE
+```
+
+Provider names are uppercased and hyphens become underscores. For example,
+`azure-openai` uses `AI_AZURE_OPENAI_*`. Never log `apiKey`; use
+`AIProviderConfig::RedactedSummary()` for diagnostics.
+
+## Basic Use
+
+```cpp
+#include "AI/core/AI.hpp"
+
+using namespace native_ai;
+
+AIProviderRegistry registry;
+AIProviderCatalog::RegisterDefaults(registry);
+
+AIProviderConfig config;
+config.providerName = "openai";
+config.apiKey = "...";
+config.baseUrl = "https://api.openai.com/v1";
+config.defaultModel = "example-chat-model";
+
+auto provider = registry.CreateProvider(config);
+auto http = std::make_shared<AICurlHttpClient>();
+AIClient client(provider.value, http);
+
+AIChatRequest request;
+request.messages.push_back(AIMessage::Text(AIRole::User, "Reply with one sentence."));
+
+auto response = client.Chat(request);
+```
+
+## Submodules
+
+The repository links third-party dependencies as submodules:
+
+- `third_party/json`: nlohmann/json, used by core serializers and parsers.
+- `third_party/curl`: curl source for hosts that vendor their HTTP stack.
+
+`AICurlHttpClient` links against libcurl when the host build provides it.
+Projects that already have a platform HTTP layer can skip curl entirely by
+implementing `IAIHttpClient`.
+
+## Portability Notes
+
+- The module requires C++17 or newer and is tested with C++26.
+- No secrets, model IDs, or project paths are hardcoded into core logic.
+- `AICurlHttpClient` is optional. Other projects can implement `IAIHttpClient`
+  for platform networking, tests, or custom TLS/auth behavior.
+- The core request/response models include chat, streaming, tools, JSON
+  structured output, embeddings, reranking, multimodal media, speech, and
+  retrieval types.
+- Fallback routing is handled by `AIRouter` and `AIFallbackStrategy`.
+
+## Verification
+
+Run the host unit tests:
+
+```sh
+./scripts/check-no-project-leaks.sh
+./scripts/run-tests.sh
+```
+
+For Android builds, add the same provider/config `.cpp` files plus
+`AI/http/AICurlHttpClient.cpp` when linking with libcurl.

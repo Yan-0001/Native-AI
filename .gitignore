@@ -1,0 +1,17 @@
+build/
+cmake-build-*/
+out/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.log
+*.tmp
+*.user
+.cache/
+.DS_Store
+.env
+.env.*
+!.env.example
