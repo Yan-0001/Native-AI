@@ -68,6 +68,7 @@ inline AICapabilities AnthropicCapabilities() {
     caps.tools = true;
     caps.structuredOutput = true;
     caps.vision = true;
+    caps.modelListing = true;
     return caps;
 }
 

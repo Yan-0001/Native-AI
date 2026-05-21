@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added unified model-listing request/response models, `AIClient::ListModels`,
+  and OpenAI-compatible, Anthropic, and Gemini list-model implementations.
 - Documented the published repository, default branch, submodule workflow,
   CMake export target, and verification expectations.
 - Clarified the security boundary between reusable provider code and host

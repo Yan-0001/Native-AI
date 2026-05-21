@@ -243,4 +243,59 @@ AIResult<AIStreamEvent> AnthropicProvider::ParseStreamEvent(const std::string& e
     return AIResult<AIStreamEvent>::Success(std::move(event));
 }
 
+AIResult<HttpRequest> AnthropicProvider::BuildListModelsHttpRequest() const {
+    if (config_.baseUrl.empty()) {
+        return AIResult<HttpRequest>::Failure(MakeError(
+            AIErrorCode::InvalidConfig,
+            descriptor_.name,
+            "Missing base URL"));
+    }
+
+    HttpRequest http;
+    http.method = "GET";
+    http.url = JoinUrl(config_.baseUrl, "/v1/models");
+    http.timeoutMs = config_.timeoutMs;
+    http.headers["anthropic-version"] = config_.apiVersion.empty() ? "2023-06-01" : config_.apiVersion;
+    if (!config_.apiKey.empty()) {
+        http.headers["x-api-key"] = config_.apiKey;
+    }
+    for (const auto& [key, value] : config_.customHeaders) {
+        http.headers[key] = value;
+    }
+    return AIResult<HttpRequest>::Success(std::move(http));
+}
+
+AIResult<AIModelListResponse> AnthropicProvider::ParseListModelsResponse(const HttpResponse& response) const {
+    if (response.httpStatus >= 400) {
+        return AIResult<AIModelListResponse>::Failure(MakeError(
+            ClassifyHttpStatus(response.httpStatus),
+            descriptor_.name,
+            response.body,
+            response.httpStatus));
+    }
+
+    auto parsed = ParseJsonObject(descriptor_.name, response.body);
+    if (!parsed.ok) {
+        return AIResult<AIModelListResponse>::Failure(parsed.error);
+    }
+
+    AIModelListResponse out;
+    out.provider = descriptor_.name;
+    out.rawJson = response.body;
+    out.firstId = parsed.value.value("first_id", "");
+    out.lastId = parsed.value.value("last_id", "");
+    out.hasMore = parsed.value.value("has_more", false);
+    for (const AIJson& item : parsed.value.value("data", AIJson::array())) {
+        AIModelInfo model;
+        model.id = item.value("id", "");
+        model.displayName = item.value("display_name", model.id);
+        model.createdAt = item.value("created_at", "");
+        model.owner = "anthropic";
+        if (!model.id.empty()) {
+            out.models.push_back(std::move(model));
+        }
+    }
+    return AIResult<AIModelListResponse>::Success(std::move(out));
+}
+
 } // namespace native_ai

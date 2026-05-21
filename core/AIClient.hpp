@@ -56,6 +56,26 @@ public:
         return provider_->ParseEmbeddingResponse(response.value);
     }
 
+    AIResult<AIModelListResponse> ListModels() {
+        if (!provider_ || !httpClient_) {
+            return AIResult<AIModelListResponse>::Failure(MakeError(
+                AIErrorCode::InvalidConfig,
+                "client",
+                "Missing provider or HTTP client"));
+        }
+
+        auto built = provider_->BuildListModelsHttpRequest();
+        if (!built.ok) {
+            return AIResult<AIModelListResponse>::Failure(built.error);
+        }
+
+        auto response = ExecuteWithRetry(built.value, provider_->Config().retry);
+        if (!response.ok) {
+            return AIResult<AIModelListResponse>::Failure(response.error);
+        }
+        return provider_->ParseListModelsResponse(response.value);
+    }
+
 private:
     AIResult<HttpResponse> ExecuteWithRetry(const HttpRequest& request, const AIRetryPolicy& retry) {
         AIResult<HttpResponse> last;

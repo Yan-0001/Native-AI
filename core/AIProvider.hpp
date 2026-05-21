@@ -23,6 +23,21 @@ public:
     virtual AIResult<AIChatResponse> ParseChatResponse(const HttpResponse& response) const = 0;
     virtual AIResult<AIStreamEvent> ParseStreamEvent(const std::string& eventLine) const = 0;
 
+    virtual AIResult<HttpRequest> BuildListModelsHttpRequest() const {
+        return AIResult<HttpRequest>::Failure(MakeError(
+            AIErrorCode::UnsupportedCapability,
+            Descriptor().name,
+            "Model listing is not implemented by this provider adapter"));
+    }
+
+    virtual AIResult<AIModelListResponse> ParseListModelsResponse(const HttpResponse& response) const {
+        (void)response;
+        return AIResult<AIModelListResponse>::Failure(MakeError(
+            AIErrorCode::UnsupportedCapability,
+            Descriptor().name,
+            "Model listing is not implemented by this provider adapter"));
+    }
+
     virtual AIResult<HttpRequest> BuildEmbeddingHttpRequest(const AIEmbeddingRequest& request) const {
         (void)request;
         return AIResult<HttpRequest>::Failure(MakeError(

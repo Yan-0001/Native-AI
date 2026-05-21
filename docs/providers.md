@@ -16,6 +16,7 @@ IDs, credentials, deployment names, pricing assumptions, or regional policy.
 ```text
 POST {baseUrl}/chat/completions
 POST {baseUrl}/embeddings
+GET  {baseUrl}/models
 Authorization: Bearer {apiKey}
 ```
 
@@ -27,6 +28,7 @@ vLLM, LocalAI, and similar gateways.
 
 ```text
 POST {baseUrl}/v1/messages
+GET  {baseUrl}/v1/models
 x-api-key: {apiKey}
 anthropic-version: {apiVersion}
 ```
@@ -36,7 +38,15 @@ anthropic-version: {apiVersion}
 ```text
 POST {baseUrl}/models/{model}:generateContent?key={apiKey}
 POST {baseUrl}/models/{model}:streamGenerateContent?alt=sse&key={apiKey}
+POST {baseUrl}/models/{model}:embedContent?key={apiKey}
+GET  {baseUrl}/models?key={apiKey}
 ```
+
+Model listing normalizes provider response shapes into `AIModelListResponse`.
+OpenAI-compatible responses map `id`, `owned_by`, and Unix `created` fields.
+Anthropic responses map `id`, `display_name`, `created_at`, and pagination
+fields. Gemini responses map resource `name`, `baseModelId`, token limits,
+supported generation methods, and `nextPageToken`.
 
 ## Cloud Providers
 

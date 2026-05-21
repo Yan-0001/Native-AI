@@ -121,6 +121,31 @@ struct AIUsage {
     int64_t totalTokens = 0;
 };
 
+struct AIModelInfo {
+    std::string id;
+    std::string displayName;
+    std::string owner;
+    std::string createdAt;
+    int64_t createdUnix = 0;
+    std::string baseModelId;
+    std::string version;
+    std::string description;
+    int64_t contextWindowTokens = 0;
+    int64_t outputTokenLimit = 0;
+    bool supportsThinking = false;
+    std::vector<std::string> supportedMethods;
+};
+
+struct AIModelListResponse {
+    std::string provider;
+    std::vector<AIModelInfo> models;
+    std::string nextPageToken;
+    std::string firstId;
+    std::string lastId;
+    bool hasMore = false;
+    std::string rawJson;
+};
+
 struct AIChatRequest {
     std::string model;
     std::vector<AIMessage> messages;

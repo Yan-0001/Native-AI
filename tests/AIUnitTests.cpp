@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,11 @@ using native_ai::AITool;
 using native_ai::AIToolParameter;
 using native_ai::AnthropicProvider;
 using native_ai::GeminiProvider;
+using native_ai::AIClient;
+using native_ai::AIResult;
 using native_ai::HttpResponse;
+using native_ai::HttpRequest;
+using native_ai::IAIHttpClient;
 using native_ai::OpenAICompatibleProvider;
 
 int gFailures = 0;
@@ -55,6 +60,23 @@ AIChatRequest MakeChatRequest() {
     request.temperature = 0.25;
     return request;
 }
+
+class FakeHttpClient : public IAIHttpClient {
+public:
+    explicit FakeHttpClient(HttpResponse response)
+        : response_(std::move(response)) {
+    }
+
+    AIResult<HttpResponse> Execute(const HttpRequest& request) override {
+        lastRequest = request;
+        return AIResult<HttpResponse>::Success(response_);
+    }
+
+    HttpRequest lastRequest;
+
+private:
+    HttpResponse response_;
+};
 
 void TestProviderCatalogRegistersRequiredNames() {
     AIProviderRegistry registry;
@@ -172,6 +194,89 @@ void TestGeminiChatRequestAndResponse() {
     Expect(parsed.value.usage.totalTokens == 9, "Gemini token usage should parse");
 }
 
+void TestProviderModelListing() {
+    AIProviderConfig openaiConfig;
+    openaiConfig.providerName = "openai";
+    openaiConfig.baseUrl = "https://unit.openai/v1";
+    openaiConfig.apiKey = "openai-key";
+    openaiConfig.organization = "org-unit";
+
+    OpenAICompatibleProvider openai(openaiConfig);
+    auto openaiRequest = openai.BuildListModelsHttpRequest();
+    Expect(openaiRequest.ok, "OpenAI-compatible model list request should build");
+    Expect(openaiRequest.value.method == "GET", "OpenAI-compatible model list request should use GET");
+    Expect(openaiRequest.value.url == "https://unit.openai/v1/models", "OpenAI-compatible model list URL should target models endpoint");
+    Expect(openaiRequest.value.headers.at("Authorization") == "Bearer openai-key", "OpenAI-compatible model list should include bearer token");
+    Expect(openaiRequest.value.headers.at("OpenAI-Organization") == "org-unit", "OpenAI-compatible model list should include organization header");
+    Expect(openaiRequest.value.body.empty(), "OpenAI-compatible model list request should have no body");
+
+    HttpResponse openaiResponse;
+    openaiResponse.httpStatus = 200;
+    openaiResponse.body = R"({"object":"list","data":[{"id":"model-a","object":"model","created":1686935002,"owned_by":"openai"}]})";
+    auto openaiModels = openai.ParseListModelsResponse(openaiResponse);
+    Expect(openaiModels.ok, "OpenAI-compatible model list response should parse");
+    Expect(openaiModels.value.models.size() == 1, "OpenAI-compatible model list should parse one model");
+    Expect(openaiModels.value.models[0].id == "model-a", "OpenAI-compatible model id should parse");
+    Expect(openaiModels.value.models[0].owner == "openai", "OpenAI-compatible model owner should parse");
+    Expect(openaiModels.value.models[0].createdUnix == 1686935002, "OpenAI-compatible model created timestamp should parse");
+
+    AIProviderConfig anthropicConfig;
+    anthropicConfig.providerName = "anthropic";
+    anthropicConfig.baseUrl = "https://api.anthropic.com";
+    anthropicConfig.apiKey = "anthropic-key";
+    anthropicConfig.apiVersion = "2023-06-01";
+
+    AnthropicProvider anthropic(anthropicConfig);
+    auto anthropicRequest = anthropic.BuildListModelsHttpRequest();
+    Expect(anthropicRequest.ok, "Anthropic model list request should build");
+    Expect(anthropicRequest.value.method == "GET", "Anthropic model list request should use GET");
+    Expect(anthropicRequest.value.url == "https://api.anthropic.com/v1/models", "Anthropic model list URL should target models endpoint");
+    Expect(anthropicRequest.value.headers.at("x-api-key") == "anthropic-key", "Anthropic model list should include API key header");
+    Expect(anthropicRequest.value.headers.at("anthropic-version") == "2023-06-01", "Anthropic model list should include version header");
+
+    HttpResponse anthropicResponse;
+    anthropicResponse.httpStatus = 200;
+    anthropicResponse.body = R"({"data":[{"created_at":"2025-02-19T00:00:00Z","display_name":"Claude Sonnet 4","id":"claude-sonnet-4-20250514","type":"model"}],"first_id":"claude-sonnet-4-20250514","has_more":false,"last_id":"claude-sonnet-4-20250514"})";
+    auto anthropicModels = anthropic.ParseListModelsResponse(anthropicResponse);
+    Expect(anthropicModels.ok, "Anthropic model list response should parse");
+    Expect(anthropicModels.value.models.size() == 1, "Anthropic model list should parse one model");
+    Expect(anthropicModels.value.models[0].id == "claude-sonnet-4-20250514", "Anthropic model id should parse");
+    Expect(anthropicModels.value.models[0].displayName == "Claude Sonnet 4", "Anthropic display name should parse");
+    Expect(anthropicModels.value.models[0].createdAt == "2025-02-19T00:00:00Z", "Anthropic created_at should parse");
+    Expect(!anthropicModels.value.hasMore, "Anthropic pagination flag should parse");
+
+    AIProviderConfig geminiConfig;
+    geminiConfig.providerName = "google";
+    geminiConfig.baseUrl = "https://generativelanguage.googleapis.com/v1beta";
+    geminiConfig.apiKey = "gemini-key";
+
+    GeminiProvider gemini(geminiConfig);
+    auto geminiRequest = gemini.BuildListModelsHttpRequest();
+    Expect(geminiRequest.ok, "Gemini model list request should build");
+    Expect(geminiRequest.value.method == "GET", "Gemini model list request should use GET");
+    Expect(geminiRequest.value.url == "https://generativelanguage.googleapis.com/v1beta/models?key=gemini-key", "Gemini model list URL should target models endpoint");
+
+    HttpResponse geminiResponse;
+    geminiResponse.httpStatus = 200;
+    geminiResponse.body = R"({"models":[{"name":"models/gemini-1.5-flash-001","baseModelId":"gemini-1.5-flash","version":"001","displayName":"Gemini 1.5 Flash","description":"Fast model","inputTokenLimit":1048576,"outputTokenLimit":8192,"supportedGenerationMethods":["generateContent","embedContent"],"thinking":true}],"nextPageToken":"next-page"})";
+    auto geminiModels = gemini.ParseListModelsResponse(geminiResponse);
+    Expect(geminiModels.ok, "Gemini model list response should parse");
+    Expect(geminiModels.value.models.size() == 1, "Gemini model list should parse one model");
+    Expect(geminiModels.value.models[0].id == "models/gemini-1.5-flash-001", "Gemini model resource name should parse");
+    Expect(geminiModels.value.models[0].baseModelId == "gemini-1.5-flash", "Gemini base model id should parse");
+    Expect(geminiModels.value.models[0].contextWindowTokens == 1048576, "Gemini input token limit should parse");
+    Expect(geminiModels.value.models[0].outputTokenLimit == 8192, "Gemini output token limit should parse");
+    Expect(geminiModels.value.models[0].supportedMethods.size() == 2, "Gemini supported methods should parse");
+    Expect(geminiModels.value.nextPageToken == "next-page", "Gemini next page token should parse");
+
+    auto fakeHttp = std::make_shared<FakeHttpClient>(openaiResponse);
+    AIClient client(std::make_shared<OpenAICompatibleProvider>(openaiConfig), fakeHttp);
+    auto listed = client.ListModels();
+    Expect(listed.ok, "AIClient should list models through provider and HTTP client");
+    Expect(fakeHttp->lastRequest.method == "GET", "AIClient model listing should execute GET request");
+    Expect(listed.value.models.size() == 1, "AIClient model listing should parse provider response");
+}
+
 void TestConfigLoaderAndSecretRedaction() {
     std::vector<std::pair<std::string, std::string>> env = {
         {"AI_OPENAI_API_KEY", "secret-openai"},
@@ -217,6 +322,7 @@ int main() {
     TestOpenAICompatibleChatRequestAndResponse();
     TestAnthropicChatRequestAndResponse();
     TestGeminiChatRequestAndResponse();
+    TestProviderModelListing();
     TestConfigLoaderAndSecretRedaction();
     TestRetryPolicy();
 

@@ -39,6 +39,8 @@ for unrelated host applications.
 - OpenAI-compatible response and stream parsing,
 - Anthropic Messages request/response parsing,
 - Gemini GenerateContent request/response parsing,
+- model-listing request builders and response parsers for OpenAI-compatible,
+  Anthropic, and Gemini adapters,
 - environment-style config parsing and secret redaction,
 - retry delay and status classification.
 

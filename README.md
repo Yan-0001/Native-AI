@@ -50,7 +50,7 @@ git submodule update --init --recursive
 ## Provider Model
 
 The core module exposes one `AIProvider` interface for chat, streaming parsing,
-and embeddings. Providers that expose OpenAI-compatible APIs use
+model listing, and embeddings. Providers that expose OpenAI-compatible APIs use
 `OpenAICompatibleProvider`; Anthropic Messages and Gemini GenerateContent have
 dedicated adapters because their request and streaming formats differ.
 
@@ -134,8 +134,8 @@ The install/export metadata emits `NativeAIConfig.cmake` and
 - `AICurlHttpClient` is optional. Other projects can implement `IAIHttpClient`
   for platform networking, tests, or custom TLS/auth behavior.
 - The core request/response models include chat, streaming, tools, JSON
-  structured output, embeddings, reranking, multimodal media, speech, and
-  retrieval types.
+  structured output, model listings, embeddings, reranking, multimodal media,
+  speech, and retrieval types.
 - Fallback routing is handled by `AIRouter` and `AIFallbackStrategy`.
 
 ## Verification

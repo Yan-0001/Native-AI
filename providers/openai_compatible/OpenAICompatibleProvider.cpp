@@ -250,6 +250,62 @@ AIResult<AIStreamEvent> OpenAICompatibleProvider::ParseStreamEvent(const std::st
     return AIResult<AIStreamEvent>::Success(std::move(event));
 }
 
+AIResult<HttpRequest> OpenAICompatibleProvider::BuildListModelsHttpRequest() const {
+    if (config_.baseUrl.empty()) {
+        return AIResult<HttpRequest>::Failure(MakeError(
+            AIErrorCode::InvalidConfig,
+            descriptor_.name,
+            "Missing base URL"));
+    }
+
+    HttpRequest http;
+    http.method = "GET";
+    http.url = JoinUrl(config_.baseUrl, "/models");
+    http.timeoutMs = config_.timeoutMs;
+    if (!config_.apiKey.empty()) {
+        http.headers["Authorization"] = "Bearer " + config_.apiKey;
+    }
+    if (!config_.organization.empty()) {
+        http.headers["OpenAI-Organization"] = config_.organization;
+    }
+    if (!config_.projectId.empty()) {
+        http.headers["OpenAI-Project"] = config_.projectId;
+    }
+    for (const auto& [key, value] : config_.customHeaders) {
+        http.headers[key] = value;
+    }
+    return AIResult<HttpRequest>::Success(std::move(http));
+}
+
+AIResult<AIModelListResponse> OpenAICompatibleProvider::ParseListModelsResponse(const HttpResponse& response) const {
+    if (response.httpStatus >= 400) {
+        return AIResult<AIModelListResponse>::Failure(MakeError(
+            ClassifyHttpStatus(response.httpStatus),
+            descriptor_.name,
+            response.body,
+            response.httpStatus));
+    }
+    auto parsed = ParseJsonObject(descriptor_.name, response.body);
+    if (!parsed.ok) {
+        return AIResult<AIModelListResponse>::Failure(parsed.error);
+    }
+
+    AIModelListResponse out;
+    out.provider = descriptor_.name;
+    out.rawJson = response.body;
+    for (const AIJson& item : parsed.value.value("data", AIJson::array())) {
+        AIModelInfo model;
+        model.id = item.value("id", "");
+        model.displayName = model.id;
+        model.owner = item.value("owned_by", "");
+        model.createdUnix = item.value("created", static_cast<int64_t>(0));
+        if (!model.id.empty()) {
+            out.models.push_back(std::move(model));
+        }
+    }
+    return AIResult<AIModelListResponse>::Success(std::move(out));
+}
+
 AIResult<HttpRequest> OpenAICompatibleProvider::BuildEmbeddingHttpRequest(const AIEmbeddingRequest& request) const {
     std::string model = ModelForRequest(config_, request.model);
     if (model.empty()) {

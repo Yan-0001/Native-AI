@@ -317,4 +317,70 @@ AIResult<AIEmbeddingResponse> GeminiProvider::ParseEmbeddingResponse(const HttpR
     return AIResult<AIEmbeddingResponse>::Success(std::move(out));
 }
 
+AIResult<HttpRequest> GeminiProvider::BuildListModelsHttpRequest() const {
+    if (config_.baseUrl.empty()) {
+        return AIResult<HttpRequest>::Failure(MakeError(
+            AIErrorCode::InvalidConfig,
+            descriptor_.name,
+            "Missing base URL"));
+    }
+
+    std::string path = "/models";
+    if (!config_.apiKey.empty() && descriptor_.name != "vertexai") {
+        path += "?key=" + config_.apiKey;
+    }
+
+    HttpRequest http;
+    http.method = "GET";
+    http.url = JoinUrl(config_.baseUrl, path);
+    http.timeoutMs = config_.timeoutMs;
+    if (!config_.apiKey.empty() && descriptor_.name == "vertexai") {
+        http.headers["Authorization"] = "Bearer " + config_.apiKey;
+    }
+    for (const auto& [key, value] : config_.customHeaders) {
+        http.headers[key] = value;
+    }
+    return AIResult<HttpRequest>::Success(std::move(http));
+}
+
+AIResult<AIModelListResponse> GeminiProvider::ParseListModelsResponse(const HttpResponse& response) const {
+    if (response.httpStatus >= 400) {
+        return AIResult<AIModelListResponse>::Failure(MakeError(
+            ClassifyHttpStatus(response.httpStatus),
+            descriptor_.name,
+            response.body,
+            response.httpStatus));
+    }
+    auto parsed = ParseJsonObject(descriptor_.name, response.body);
+    if (!parsed.ok) {
+        return AIResult<AIModelListResponse>::Failure(parsed.error);
+    }
+
+    AIModelListResponse out;
+    out.provider = descriptor_.name;
+    out.rawJson = response.body;
+    out.nextPageToken = parsed.value.value("nextPageToken", "");
+    out.hasMore = !out.nextPageToken.empty();
+    for (const AIJson& item : parsed.value.value("models", AIJson::array())) {
+        AIModelInfo model;
+        model.id = item.value("name", "");
+        model.displayName = item.value("displayName", model.id);
+        model.baseModelId = item.value("baseModelId", "");
+        model.version = item.value("version", "");
+        model.description = item.value("description", "");
+        model.contextWindowTokens = item.value("inputTokenLimit", static_cast<int64_t>(0));
+        model.outputTokenLimit = item.value("outputTokenLimit", static_cast<int64_t>(0));
+        model.supportsThinking = item.value("thinking", false);
+        for (const AIJson& method : item.value("supportedGenerationMethods", AIJson::array())) {
+            if (method.is_string()) {
+                model.supportedMethods.push_back(method.get<std::string>());
+            }
+        }
+        if (!model.id.empty()) {
+            out.models.push_back(std::move(model));
+        }
+    }
+    return AIResult<AIModelListResponse>::Success(std::move(out));
+}
+
 } // namespace native_ai

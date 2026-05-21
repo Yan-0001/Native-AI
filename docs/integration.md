@@ -62,6 +62,8 @@ config.defaultModel = LoadConfig("AI_OPENAI_MODEL");
 
 auto provider = registry.CreateProvider(config);
 AIClient client(provider.value, std::make_shared<AICurlHttpClient>());
+
+auto models = client.ListModels();
 ```
 
 ## Embedding Application Responsibilities
@@ -74,6 +76,10 @@ AIClient client(provider.value, std::make_shared<AICurlHttpClient>());
 - Persist routing preferences outside this module.
 - Apply provider allowlists, regional policy, retention rules, and audit
   logging before sending sensitive data.
+
+Model listing uses the same configured provider credentials and retry policy as
+chat and embeddings. Hosts should treat returned model IDs as account- and
+region-specific runtime data, not as hardcoded defaults.
 
 ## Verification After Integration
 

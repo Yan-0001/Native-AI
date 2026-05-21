@@ -10,8 +10,8 @@ adapters.
 - `AIProvider`: provider interface for chat, stream parsing, and embeddings.
 - `AIClient`: single-provider request lifecycle with retry support.
 - `AIProviderRegistry`: dynamic provider registration and factory creation.
-- `AIModels`: normalized chat, stream, tool, embedding, rerank, media, speech,
-  and retrieval models.
+- `AIModels`: normalized chat, stream, tool, model-listing, embedding, rerank,
+  media, speech, and retrieval models.
 - `AIError`: normalized errors and `AIResult<T>`.
 - `AIConfig`: provider credentials and runtime settings.
 
@@ -29,11 +29,11 @@ convert provider responses back into normalized models.
 Implemented adapters:
 
 - `OpenAICompatibleProvider`: chat completions, SSE chunks, embeddings, tool
-  calls, and structured output for OpenAI-compatible endpoints.
+  calls, model listing, and structured output for OpenAI-compatible endpoints.
 - `AnthropicProvider`: Messages API request/response format, tool use, SSE
-  deltas, and structured-output fallback instruction.
+  deltas, model listing, and structured-output fallback instruction.
 - `GeminiProvider`: GenerateContent request/response format, function
-  declarations, JSON mode, streaming chunks, and embeddings.
+  declarations, JSON mode, streaming chunks, model listing, and embeddings.
 
 The catalog registers aliases and default base URLs without hardcoding models
 or credentials.

@@ -17,6 +17,8 @@ public:
     AIResult<AIStreamEvent> ParseStreamEvent(const std::string& eventLine) const override;
     AIResult<HttpRequest> BuildEmbeddingHttpRequest(const AIEmbeddingRequest& request) const override;
     AIResult<AIEmbeddingResponse> ParseEmbeddingResponse(const HttpResponse& response) const override;
+    AIResult<HttpRequest> BuildListModelsHttpRequest() const override;
+    AIResult<AIModelListResponse> ParseListModelsResponse(const HttpResponse& response) const override;
 
 private:
     AIProviderConfig config_;
