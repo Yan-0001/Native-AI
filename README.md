@@ -10,7 +10,7 @@ any game, application, or repository-specific code.
 ## Layout
 
 ```text
-AI/
+Native-AI/
   core/           Provider interfaces, request/response models, errors, retry policy
   providers/      Provider adapters and the default provider catalog
   http/           HTTP abstraction plus a libcurl implementation
@@ -30,8 +30,8 @@ AI/
 ## Clone
 
 ```sh
-git clone <native-ai-repository-url>
-cd native-ai
+git clone https://github.com/Yan-0001/Native-AI.git
+cd Native-AI
 git submodule update --init --recursive
 ```
 
@@ -71,7 +71,7 @@ Provider names are uppercased and hyphens become underscores. For example,
 ## Basic Use
 
 ```cpp
-#include "AI/core/AI.hpp"
+#include "Native-AI/core/AI.hpp"
 
 using namespace native_ai;
 
@@ -126,4 +126,4 @@ Run the host unit tests:
 ```
 
 For Android builds, add the same provider/config `.cpp` files plus
-`AI/http/AICurlHttpClient.cpp` when linking with libcurl.
+`Native-AI/http/AICurlHttpClient.cpp` when linking with libcurl.

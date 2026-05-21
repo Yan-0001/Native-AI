@@ -4,6 +4,7 @@ set -eu
 root_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 build_dir="$root_dir/build/host-tests"
 
+rm -rf "$build_dir"
 cmake -S "$root_dir" -B "$build_dir" -DNATIVE_AI_BUILD_TESTS=ON
 cmake --build "$build_dir"
 ctest --test-dir "$build_dir" --output-on-failure
