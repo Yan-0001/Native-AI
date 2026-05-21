@@ -4,6 +4,8 @@
 
 - Added unified model-listing request/response models, `AIClient::ListModels`,
   and OpenAI-compatible, Anthropic, and Gemini list-model implementations.
+- Removed nested third-party dependency submodules; hosts now provide
+  nlohmann/json and optional libcurl plus its OpenSSL/libpsl dependency chain.
 - Documented the published repository, default branch, submodule workflow,
   CMake export target, and verification expectations.
 - Clarified the security boundary between reusable provider code and host

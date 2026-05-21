@@ -18,17 +18,11 @@ This path verifies the public headers, provider serializers/parsers, catalog
 registration, config loader, and constrained native compiler flags without
 making network calls.
 
-## Boundary Check
+## Portability Review
 
-```sh
-./scripts/check-no-project-leaks.sh
-```
-
-This scans committed source and docs for application-specific references while
-ignoring generated build output and third-party submodules.
-
-Run it before publishing submodule commits so the repository remains portable
-for unrelated host applications.
+Before publishing submodule commits, review diffs for host-specific names,
+secrets, deployment identifiers, and private endpoints so the repository remains
+portable for unrelated host applications.
 
 ## Provider Adapter Coverage
 

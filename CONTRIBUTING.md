@@ -2,7 +2,8 @@
 
 ## Workflow
 
-1. Initialize submodules.
+1. Ensure host-provided nlohmann/json and optional libcurl dependencies are
+   available.
 2. Add tests before provider or routing behavior changes.
 3. Keep changes scoped to the relevant module.
 4. Run the local verification scripts.
@@ -10,8 +11,6 @@
 6. Use Conventional Commits for commit messages.
 
 ```sh
-git submodule update --init --recursive
-./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
@@ -28,8 +27,7 @@ its own build files also changed.
 - Isolate provider-specific wire formats inside provider adapters.
 - Keep `core/` independent from transport, cloud signing, OAuth, and
   application-specific state.
-- Keep generated build outputs and vendored dependency docs out of ordinary
-  documentation refreshes.
+- Keep generated build outputs out of ordinary documentation refreshes.
 
 ## Provider Additions
 

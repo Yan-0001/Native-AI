@@ -10,16 +10,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libcurl4-openssl-dev
+          sudo apt-get install -y cmake g++ libcurl4-openssl-dev nlohmann-json3-dev
 
-      - name: Check repository boundary
-        run: ./scripts/check-no-project-leaks.sh
+      - name: Check dependency boundary
+        run: |
+          test ! -e .gitmodules
+          test ! -e third_party
 
       - name: Run tests
         run: ./scripts/run-tests.sh

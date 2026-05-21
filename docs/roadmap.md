@@ -13,7 +13,7 @@ request models.
 - Add install/package smoke tests for the exported `NativeAI::native_ai`
   CMake target.
 - Add Android NDK sample build coverage that consumes the submodule with
-  nested `third_party/json` initialized.
+  host-provided nlohmann/json and optional host-provided libcurl.
 
 ## Provider Depth
 
@@ -27,7 +27,7 @@ request models.
 
 - Keep `scripts/run-tests.sh` green on Linux, Android-oriented C++ flags, and
   CI.
-- Keep `scripts/check-no-project-leaks.sh` green so the repository remains
-  neutral when embedded as a submodule.
+- Review diffs for host-specific names, secrets, deployment identifiers, and
+  private endpoints before publishing reusable changes.
 - Add captured fixture tests before changing provider parsers.
 - Keep generated outputs and secrets out of commits.

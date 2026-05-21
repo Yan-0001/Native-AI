@@ -1,6 +1,15 @@
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
-find_dependency(CURL)
+
+set(NATIVE_AI_LINKS_NLOHMANN_PACKAGE @NATIVE_AI_LINKS_NLOHMANN_PACKAGE@)
+if(NATIVE_AI_LINKS_NLOHMANN_PACKAGE)
+    find_dependency(nlohmann_json CONFIG)
+endif()
+
+set(NATIVE_AI_ENABLE_CURL_CLIENT @NATIVE_AI_ENABLE_CURL_CLIENT@)
+if(NATIVE_AI_ENABLE_CURL_CLIENT)
+    find_dependency(CURL)
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/NativeAITargets.cmake")

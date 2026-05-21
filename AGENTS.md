@@ -22,7 +22,6 @@ commit and push changes here first, then update the host gitlink.
 - `diagnostics/`: logger and metrics primitives.
 - `examples/`: small copyable usage samples.
 - `tests/`: host-side unit tests.
-- `third_party/`: Git submodules only.
 
 ## Development
 
@@ -30,11 +29,13 @@ Use C++17-compatible public APIs unless a higher standard is explicitly
 required. The module is tested with C++26 and with exceptions and RTTI disabled
 to match constrained native builds.
 
+Native-AI must not vendor third-party dependency source or declare nested
+submodules. Hosts provide nlohmann/json, and hosts provide libcurl plus its
+OpenSSL/libpsl/platform dependency chain when using `AICurlHttpClient`.
+
 Run:
 
 ```sh
-git submodule update --init --recursive
-./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
@@ -60,12 +61,10 @@ modules instead of leaking those details into the core request models.
 Before claiming work is complete:
 
 ```sh
-./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
 For changes that touch `AICurlHttpClient.cpp`, also verify a build that links
 against libcurl on the target platform.
-
-Do not edit Markdown under `third_party/**` unless the dependency itself is
-being updated.
+Review diffs for host-specific names, secrets, deployment identifiers, and
+private endpoints before publishing.

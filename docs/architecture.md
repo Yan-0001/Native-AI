@@ -53,12 +53,16 @@ hardcoded because those values are account, region, and date dependent.
 
 ## Dependencies
 
-The repository links third-party code as submodules:
+The repository does not vendor third-party dependency source and does not
+declare nested submodules. Host builds provide:
 
-- `third_party/json`: nlohmann/json for JSON serialization.
-- `third_party/curl`: curl source for projects that vendor libcurl.
+- nlohmann/json for JSON serialization.
+- libcurl only when building `AICurlHttpClient`.
+- libcurl's OpenSSL, libpsl, resolver, compression, and platform dependencies
+  according to the host's selected libcurl build.
 
-Applications may instead provide system packages or their own HTTP client.
+Applications may provide system packages, parent-repository dependencies, or
+their own HTTP client implementation.
 
 ## Repository Boundary
 

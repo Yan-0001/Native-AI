@@ -6,14 +6,15 @@ From a host project:
 
 ```sh
 git submodule add https://github.com/Yan-0001/Native-AI.git path/to/Native-AI
-git submodule update --init --recursive
+git submodule update --init path/to/Native-AI
 ```
 
 Pin the host repository to a reviewed Native-AI commit. When changing the
 module, commit and push inside `path/to/Native-AI` first, then update the host
 gitlink.
 
-Then add the module sources to the host build:
+Then add the module sources to the host build. Include `AICurlHttpClient.cpp`
+only when the host build supplies libcurl:
 
 ```text
 Native-AI/http/AICurlHttpClient.cpp
@@ -28,21 +29,27 @@ Include paths:
 
 ```text
 Native-AI/
-Native-AI/third_party/json/single_include/
+/path/to/host/nlohmann-json/single_include/
 ```
 
-Link libcurl only if using `AICurlHttpClient`. Hosts can avoid libcurl by
-implementing `IAIHttpClient`.
+Native-AI does not ship third-party source. Hosts provide nlohmann/json, and
+hosts provide libcurl plus the libcurl dependency chain they selected, such as
+OpenSSL and libpsl, only if using `AICurlHttpClient`. Hosts can avoid libcurl
+by implementing `IAIHttpClient`.
 
 ## As A CMake Dependency
 
 ```cmake
+set(NATIVE_AI_JSON_INCLUDE_DIR /path/to/nlohmann-json/single_include)
 add_subdirectory(path/to/Native-AI)
 target_link_libraries(your_target PRIVATE NativeAI::native_ai)
 ```
 
 The underlying target name is also `native_ai` for hosts that prefer direct
-target links.
+target links. If `nlohmann_json::nlohmann_json` is available through
+`find_package`, the explicit include variable is not needed. Set
+`NATIVE_AI_ENABLE_CURL_CLIENT=OFF` before `add_subdirectory` when the host uses
+a custom `IAIHttpClient`.
 
 ## Minimal Host Code
 
@@ -86,9 +93,10 @@ region-specific runtime data, not as hardcoded defaults.
 Inside the Native-AI checkout, run:
 
 ```sh
-./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
 Then run the host project's normal build with the selected provider/config
 sources and either `AICurlHttpClient` plus libcurl or a custom `IAIHttpClient`.
+Review the module diff for host-specific names, secrets, deployment
+identifiers, and private endpoints before publishing reusable changes.

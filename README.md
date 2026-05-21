@@ -2,7 +2,7 @@
 
 Native AI is a portable C++ AI provider repository for Android NDK and other
 native C++ projects. It carries its own repository metadata, CI workflow,
-submodules, docs, examples, tests, and CMake target.
+docs, examples, tests, and CMake target.
 
 The public API lives in the neutral `native_ai` namespace and does not depend on
 any game, application, or repository-specific code.
@@ -13,8 +13,7 @@ any game, application, or repository-specific code.
 - Default branch: `master`
 - Primary library target: `native_ai`
 - CMake alias/export target: `NativeAI::native_ai`
-- Local verification: `./scripts/check-no-project-leaks.sh` and
-  `./scripts/run-tests.sh`
+- Local verification: `./scripts/run-tests.sh`
 
 When this repository is embedded as a submodule, make changes and commits here
 first, push `master`, then update the host repository gitlink.
@@ -36,7 +35,6 @@ Native-AI/
   diagnostics/    Logger and metrics primitives
   examples/       Copyable usage examples
   tests/          Host-side unit tests for adapters and config parsing
-  third_party/    Git submodules for json and curl sources
 ```
 
 ## Clone
@@ -44,7 +42,6 @@ Native-AI/
 ```sh
 git clone https://github.com/Yan-0001/Native-AI.git
 cd Native-AI
-git submodule update --init --recursive
 ```
 
 ## Provider Model
@@ -106,23 +103,31 @@ request.messages.push_back(AIMessage::Text(AIRole::User, "Reply with one sentenc
 auto response = client.Chat(request);
 ```
 
-## Submodules
+## Host-Provided Dependencies
 
-The repository links third-party dependencies as submodules:
+Native-AI does not vendor third-party dependency source or declare nested
+submodules. The host build must provide external dependencies:
 
-- `third_party/json`: nlohmann/json, used by core serializers and parsers.
-- `third_party/curl`: curl source for hosts that vendor their HTTP stack.
+- nlohmann/json headers for serializers and parsers.
+- libcurl only when building `AICurlHttpClient`.
+- libcurl's own TLS, DNS, compression, OpenSSL, libpsl, and platform
+  dependencies as selected by the host's libcurl build.
 
-`AICurlHttpClient` links against libcurl when the host build provides it.
 Projects that already have a platform HTTP layer can skip curl entirely by
-implementing `IAIHttpClient`.
+implementing `IAIHttpClient` or configuring CMake with
+`-DNATIVE_AI_ENABLE_CURL_CLIENT=OFF`.
 
 ## CMake
 
 ```cmake
+set(NATIVE_AI_JSON_INCLUDE_DIR /path/to/nlohmann-json/single_include)
 add_subdirectory(Native-AI)
 target_link_libraries(your_target PRIVATE NativeAI::native_ai)
 ```
+
+If `nlohmann_json::nlohmann_json` is available through `find_package`, the
+explicit include variable is not needed. `AICurlHttpClient` uses CMake's
+external `CURL::libcurl` target.
 
 The install/export metadata emits `NativeAIConfig.cmake` and
 `NativeAITargets.cmake` for package-style consumers.
@@ -143,12 +148,13 @@ The install/export metadata emits `NativeAIConfig.cmake` and
 Run the host unit tests:
 
 ```sh
-./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
 `run-tests.sh` configures and builds the CMake test target, runs CTest, then
 compiles the same unit suite with C++26, exceptions disabled, and RTTI disabled.
+Review diffs for host-specific names, secrets, deployment identifiers, and
+private endpoints before publishing reusable module changes.
 
 For Android builds, add the same provider/config `.cpp` files plus
-`Native-AI/http/AICurlHttpClient.cpp` when linking with libcurl.
+`Native-AI/http/AICurlHttpClient.cpp` when linking with a host-provided libcurl.

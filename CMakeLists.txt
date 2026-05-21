@@ -2,18 +2,28 @@ cmake_minimum_required(VERSION 3.16)
 project(NativeAI VERSION 0.1.0 LANGUAGES CXX)
 
 option(NATIVE_AI_BUILD_TESTS "Build Native AI tests" ON)
-option(NATIVE_AI_USE_BUNDLED_JSON "Use the third_party/json submodule" ON)
+option(NATIVE_AI_ENABLE_CURL_CLIENT "Build the optional libcurl HTTP client" ON)
+set(NATIVE_AI_JSON_INCLUDE_DIR "" CACHE PATH "Host-provided nlohmann/json include directory")
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-add_library(native_ai
-    http/AICurlHttpClient.cpp
+set(NATIVE_AI_SOURCES
     providers/openai_compatible/OpenAICompatibleProvider.cpp
     providers/anthropic/AnthropicProvider.cpp
     providers/gemini/GeminiProvider.cpp
     providers/catalog/AIProviderCatalog.cpp
     config/AIConfigLoader.cpp
+)
+
+if(NATIVE_AI_ENABLE_CURL_CLIENT)
+    list(APPEND NATIVE_AI_SOURCES
+        http/AICurlHttpClient.cpp
+    )
+endif()
+
+add_library(native_ai
+    ${NATIVE_AI_SOURCES}
 )
 add_library(NativeAI::native_ai ALIAS native_ai)
 
@@ -23,14 +33,24 @@ target_include_directories(native_ai PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/Native-AI>
 )
 
-if(NATIVE_AI_USE_BUNDLED_JSON AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/third_party/json/single_include")
+set(NATIVE_AI_LINKS_NLOHMANN_PACKAGE OFF)
+find_package(nlohmann_json QUIET CONFIG)
+if(TARGET nlohmann_json::nlohmann_json)
+    target_link_libraries(native_ai PUBLIC nlohmann_json::nlohmann_json)
+    set(NATIVE_AI_LINKS_NLOHMANN_PACKAGE ON)
+elseif(NATIVE_AI_JSON_INCLUDE_DIR)
     target_include_directories(native_ai PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/third_party/json/single_include>
+        $<BUILD_INTERFACE:${NATIVE_AI_JSON_INCLUDE_DIR}>
     )
+else()
+    message(FATAL_ERROR "Native-AI requires host-provided nlohmann/json. Install nlohmann_json or set NATIVE_AI_JSON_INCLUDE_DIR.")
 endif()
 
-find_package(CURL REQUIRED)
-target_link_libraries(native_ai PUBLIC CURL::libcurl)
+if(NATIVE_AI_ENABLE_CURL_CLIENT)
+    find_package(CURL REQUIRED)
+    target_link_libraries(native_ai PUBLIC CURL::libcurl)
+    target_compile_definitions(native_ai PUBLIC NATIVE_AI_ENABLE_CURL_CLIENT=1)
+endif()
 
 install(TARGETS native_ai
     EXPORT NativeAITargets
