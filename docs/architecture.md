@@ -18,6 +18,9 @@ adapters.
 The core does not know about any embedding application and does not own network
 transport. HTTP is abstracted through `IAIHttpClient`.
 
+The published library target is `native_ai`; CMake consumers can link through
+the `NativeAI::native_ai` alias or the exported package target after install.
+
 ## Providers
 
 Providers convert normalized requests into documented HTTP request bodies and
@@ -34,6 +37,10 @@ Implemented adapters:
 
 The catalog registers aliases and default base URLs without hardcoding models
 or credentials.
+
+Catalog descriptors intentionally avoid account-specific model names. Provider
+availability, model routing, price, latency, and legal suitability remain host
+application policy decisions.
 
 ## Routing
 
@@ -52,3 +59,10 @@ The repository links third-party code as submodules:
 - `third_party/curl`: curl source for projects that vendor libcurl.
 
 Applications may instead provide system packages or their own HTTP client.
+
+## Repository Boundary
+
+This repository is safe to embed as a Git submodule. Its public interfaces,
+examples, tests, and docs must stay independent from any host repository. When
+used as a submodule, push changes to this repository first and let the host
+repository record only the desired commit through its gitlink.

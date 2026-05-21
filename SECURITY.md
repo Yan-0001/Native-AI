@@ -9,6 +9,10 @@ application secret store, then pass values through `AIProviderConfig`.
 `AIProviderConfig::RedactedSummary()` is the approved diagnostic surface for
 configuration logs. It intentionally hides secrets and sensitive identifiers.
 
+Examples, tests, docs, and CI configuration must use dummy values only. Do not
+commit provider-specific deployment names if they identify a private account or
+tenant.
+
 ## Network Behavior
 
 The module sends only request data explicitly provided through public request
@@ -19,6 +23,16 @@ ambient process data.
 need custom certificate stores, proxy policy, mTLS, or platform-specific network
 controls should implement `IAIHttpClient` and inject that client into
 `AIClient` or `AIRouter`.
+
+Provider catalog metadata is a routing hint. Hosts remain responsible for
+provider allowlists, data classification, retention policy, regional controls,
+and audit logging before sending sensitive content to any remote service.
+
+## Submodule Boundary
+
+When Native AI is embedded in another repository, keep host secrets and runtime
+state outside this submodule. Commit reusable adapters, models, and tests here;
+keep deployment configuration in the embedding application.
 
 ## Reporting
 

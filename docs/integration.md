@@ -9,6 +9,10 @@ git submodule add https://github.com/Yan-0001/Native-AI.git path/to/Native-AI
 git submodule update --init --recursive
 ```
 
+Pin the host repository to a reviewed Native-AI commit. When changing the
+module, commit and push inside `path/to/Native-AI` first, then update the host
+gitlink.
+
 Then add the module sources to the host build:
 
 ```text
@@ -34,8 +38,11 @@ implementing `IAIHttpClient`.
 
 ```cmake
 add_subdirectory(path/to/Native-AI)
-target_link_libraries(your_target PRIVATE native_ai)
+target_link_libraries(your_target PRIVATE NativeAI::native_ai)
 ```
+
+The underlying target name is also `native_ai` for hosts that prefer direct
+target links.
 
 ## Minimal Host Code
 
@@ -65,3 +72,17 @@ AIClient client(provider.value, std::make_shared<AICurlHttpClient>());
   appropriate.
 - Decide what user data is sent to providers.
 - Persist routing preferences outside this module.
+- Apply provider allowlists, regional policy, retention rules, and audit
+  logging before sending sensitive data.
+
+## Verification After Integration
+
+Inside the Native-AI checkout, run:
+
+```sh
+./scripts/check-no-project-leaks.sh
+./scripts/run-tests.sh
+```
+
+Then run the host project's normal build with the selected provider/config
+sources and either `AICurlHttpClient` plus libcurl or a custom `IAIHttpClient`.

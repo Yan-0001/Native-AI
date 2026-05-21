@@ -14,6 +14,10 @@ This runs:
 - CTest for `native_ai_tests`.
 - A direct C++26 build with `-fno-exceptions -fno-rtti`.
 
+This path verifies the public headers, provider serializers/parsers, catalog
+registration, config loader, and constrained native compiler flags without
+making network calls.
+
 ## Boundary Check
 
 ```sh
@@ -22,6 +26,9 @@ This runs:
 
 This scans committed source and docs for application-specific references while
 ignoring generated build output and third-party submodules.
+
+Run it before publishing submodule commits so the repository remains portable
+for unrelated host applications.
 
 ## Provider Adapter Coverage
 
@@ -37,3 +44,9 @@ ignoring generated build output and third-party submodules.
 
 Network calls are intentionally excluded from unit tests. Integration tests
 should inject test credentials and run against explicit provider allowlists.
+
+## Host Integration Checks
+
+After changing source lists, include paths, or `AICurlHttpClient`, run the host
+project's native build that consumes this module. Hosts that inject their own
+`IAIHttpClient` should also compile a smoke test without linking libcurl.

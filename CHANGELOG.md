@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Documented the published repository, default branch, submodule workflow,
+  CMake export target, and verification expectations.
+- Clarified the security boundary between reusable provider code and host
+  application deployment configuration.
+
 ## 0.1.0
 
 - Added portable provider core, normalized request/response models, retry

@@ -5,6 +5,10 @@
 This repository is a standalone native C++ AI provider module. Keep the public
 API neutral, portable, and independent from any embedding application.
 
+The canonical remote is `https://github.com/Yan-0001/Native-AI.git`, with
+`master` as the default branch. When this repository is used as a Git submodule,
+commit and push changes here first, then update the host gitlink.
+
 ## Structure
 
 - `core/`: public interfaces, request and response models, errors, retry policy,
@@ -30,6 +34,7 @@ Run:
 
 ```sh
 git submodule update --init --recursive
+./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
 
@@ -46,6 +51,10 @@ a compatible gateway, or needs a future custom adapter for full feature parity.
 Do not hardcode model names, API keys, or customer-specific base URLs into core
 logic. Use `AIProviderConfig` and environment-style config.
 
+Cloud providers that need request signing, OAuth exchange, regional deployment
+paths, or provider-native non-chat APIs should gain focused adapters or helper
+modules instead of leaking those details into the core request models.
+
 ## Verification
 
 Before claiming work is complete:
@@ -57,3 +66,6 @@ Before claiming work is complete:
 
 For changes that touch `AICurlHttpClient.cpp`, also verify a build that links
 against libcurl on the target platform.
+
+Do not edit Markdown under `third_party/**` unless the dependency itself is
+being updated.

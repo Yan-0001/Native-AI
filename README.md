@@ -7,6 +7,18 @@ submodules, docs, examples, tests, and CMake target.
 The public API lives in the neutral `native_ai` namespace and does not depend on
 any game, application, or repository-specific code.
 
+## Repository Status
+
+- Public repository: `https://github.com/Yan-0001/Native-AI`
+- Default branch: `master`
+- Primary library target: `native_ai`
+- CMake alias/export target: `NativeAI::native_ai`
+- Local verification: `./scripts/check-no-project-leaks.sh` and
+  `./scripts/run-tests.sh`
+
+When this repository is embedded as a submodule, make changes and commits here
+first, push `master`, then update the host repository gitlink.
+
 ## Layout
 
 ```text
@@ -105,6 +117,16 @@ The repository links third-party dependencies as submodules:
 Projects that already have a platform HTTP layer can skip curl entirely by
 implementing `IAIHttpClient`.
 
+## CMake
+
+```cmake
+add_subdirectory(Native-AI)
+target_link_libraries(your_target PRIVATE NativeAI::native_ai)
+```
+
+The install/export metadata emits `NativeAIConfig.cmake` and
+`NativeAITargets.cmake` for package-style consumers.
+
 ## Portability Notes
 
 - The module requires C++17 or newer and is tested with C++26.
@@ -124,6 +146,9 @@ Run the host unit tests:
 ./scripts/check-no-project-leaks.sh
 ./scripts/run-tests.sh
 ```
+
+`run-tests.sh` configures and builds the CMake test target, runs CTest, then
+compiles the same unit suite with C++26, exceptions disabled, and RTTI disabled.
 
 For Android builds, add the same provider/config `.cpp` files plus
 `Native-AI/http/AICurlHttpClient.cpp` when linking with libcurl.
